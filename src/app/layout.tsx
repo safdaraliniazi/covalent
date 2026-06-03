@@ -18,9 +18,9 @@ const geistMono = Geist_Mono({
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
-const title = "Covalent — Visual API workflow testing";
+const title = "Covalent — The open-source way to test API workflows";
 const description =
-  "Build, chain, and test API workflows on a visual canvas. Capture sessions, template request fields with upstream responses, and replay runs without writing glue code.";
+  "Build, chain, and replay multi-step API calls on a visual canvas. Pass data from one response straight into the next request — no glue code. Free and open source. Join the waitlist.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -30,12 +30,17 @@ export const metadata: Metadata = {
   },
   description,
   applicationName: "Covalent",
-  // favicon.ico is auto-detected from src/app/favicon.ico via the file
-  // convention, but declaring it explicitly here makes the asset visible to
-  // tools that don't introspect the route tree (link previews, scrapers).
-  icons: {
-    icon: "/favicon.ico",
-  },
+  keywords: [
+    "API testing",
+    "API workflows",
+    "open source",
+    "visual API client",
+    "request chaining",
+    "Covalent",
+  ],
+  // The favicon and Open Graph / Twitter share image are picked up from the
+  // file conventions (src/app/icon.svg and src/app/opengraph-image.tsx), so
+  // there's no need to declare them here.
   openGraph: {
     type: "website",
     siteName: "Covalent",
@@ -44,7 +49,7 @@ export const metadata: Metadata = {
     url: "/",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title,
     description,
   },

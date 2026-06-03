@@ -66,8 +66,13 @@ export function proxy(req: NextRequest) {
   return NextResponse.next();
 }
 
-// Exclude Next internals, static assets, and the auth API itself — the auth
-// routes have to be reachable while signed out so users can actually sign in.
+// Exclude Next internals, static assets, the auth API, and the metadata image
+// routes. The auth routes have to be reachable while signed out so users can
+// sign in; the metadata routes (opengraph-image, twitter-image, icons) must be
+// publicly fetchable by social/scraper bots — otherwise link previews break,
+// especially under WAITLIST_ONLY where everything else redirects to "/".
 export const config = {
-  matcher: ["/((?!api/auth|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: [
+    "/((?!api/auth|_next/static|_next/image|favicon.ico|opengraph-image|twitter-image|apple-icon|sitemap.xml|robots.txt|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+  ],
 };
