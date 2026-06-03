@@ -1,0 +1,161 @@
+// Covalent — visual API workflow testing platform
+// Postgres in every environment (local via Docker, prod via a managed host like
+// Neon/Supabase) so dev and production share one provider. Vercel's filesystem
+// is ephemeral, so a file-based SQLite DB can't be used there.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Auth models — schema dictated by Better Auth's Prisma adapter. Field names
+// (camelCase) and types map 1:1 onto the library's internal models; rename
+// at your peril. The four-model split (User/Session/Account/Verification) is
+// what supports both email+password and OAuth in a single user record:
+// Account holds the per-provider credential, User is the merged identity.
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts  Account[]
+  sessions  Session[]
+  workflows Workflow[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  userId                String
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  idToken               String?
+  // Holds the bcrypt hash for the email+password provider only. Null for
+  // OAuth-only accounts — those authenticate via the provider's token flow,
+  // not a local secret.
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model Workflow {
+  id         String   @id @default(cuid())
+  name       String
+  graph      String   @default("{\"nodes\":[],\"edges\":[]}")
+  collection String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Owner. Cascade so deleting a user wipes their workflows (and via the Run
+  // cascade below, their run history). Workflows are private to their owner;
+  // there is no sharing model yet.
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  runs    Run[]
+  secrets Secret[]
+
+  @@index([userId, updatedAt])
+}
+
+// Per-workflow secret. `name` is what users reference in templates as
+// `{{secrets.NAME}}`. The value is encrypted at rest (AES-256-GCM with a key
+// derived from BETTER_AUTH_SECRET) so a stolen dev.db alone doesn't yield
+// API keys — see lib/crypto.ts. We never read these in client components and
+// never serialize them into the workflow's `graph` blob; that's the whole
+// point of the table.
+model Secret {
+  id           String   @id @default(cuid())
+  workflowId   String
+  workflow     Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  name         String
+  ciphertext   String
+  iv           String
+  authTag      String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([workflowId, name])
+  @@index([workflowId])
+}
+
+// Pre-launch waitlist signups from the public landing page (`/`). Intentionally
+// standalone — no relation to User. A signup is just an email captured before
+// we have accounts; the unique constraint makes re-submitting the same address
+// a no-op rather than a duplicate row.
+model Waitlist {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
+
+model Run {
+  id         String       @id @default(cuid())
+  workflowId String
+  workflow   Workflow     @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  status     String       @default("queued")
+  startedAt  DateTime     @default(now())
+  finishedAt DateTime?
+  steps      StepResult[]
+
+  @@index([workflowId, startedAt])
+}
+
+model StepResult {
+  id         String    @id @default(cuid())
+  runId      String
+  run        Run       @relation(fields: [runId], references: [id], onDelete: Cascade)
+  nodeId     String
+  status     String    @default("pending")
+  request    String?
+  response   String?
+  error      String?
+  startedAt  DateTime?
+  finishedAt DateTime?
+  durationMs Int?
+
+  @@index([runId])
+}

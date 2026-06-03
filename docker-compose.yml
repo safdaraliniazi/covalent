@@ -1,0 +1,19 @@
+# Local Postgres for development. Start it with:
+#   docker compose up -d
+# Then point .env's DATABASE_URL at it (see .env.example) and run:
+#   npm run db:push
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: covalent
+      POSTGRES_PASSWORD: covalent
+      POSTGRES_DB: covalent
+    ports:
+      - "5432:5432"
+    volumes:
+      - covalent_pgdata:/var/lib/postgresql/data
+
+volumes:
+  covalent_pgdata:
