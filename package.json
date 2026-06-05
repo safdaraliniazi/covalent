@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "setup": "node scripts/setup.mjs",
     "dev": "cross-env NODE_OPTIONS=--max-old-space-size=8192 next dev --turbopack",
     "dev:inspect": "cross-env NODE_OPTIONS=\"--max-old-space-size=8192 --inspect --expose-gc\" next dev --turbopack",
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=8192 next build",

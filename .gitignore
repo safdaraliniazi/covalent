@@ -43,6 +43,9 @@ yarn-error.log*
 next-env.d.ts
 
 # covalent
+# This project uses pnpm — don't commit an npm/yarn lockfile alongside it.
+/package-lock.json
+/yarn.lock
 /dev.log
 /prisma/*.db
 /prisma/*.db-journal
@@ -52,3 +55,7 @@ next-env.d.ts
 /outputs/
 /profiling_guide.txt
 /tagline.txt
+
+# local agent/editor instructions — kept on disk, out of the public repo
+/CLAUDE.md
+/AGENTS.md
